@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Create Bounty — Skate Bounty</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+
+    :root {
+      --bg:         #0d0d0d;
+      --surface:    #1a1a1a;
+      --surface2:   #242424;
+      --border:     #2e2e2e;
+      --text:       #ffffff;
+      --muted:      #888888;
+      --lime:       #C8F500;
+      --orange:     #FF6B1A;
+      --red:        #FF2D2D;
+      --blue:       #3D8EFF;
+      --font-head:  'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
+      --font-body:  -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono:  'Courier New', Courier, monospace;
+    }
+
+    html, body {
+      background: #000;
+      min-height: 100%;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      font-family: var(--font-body);
+      color: var(--text);
+    }
+
+    /* ── App shell ── */
+    .app {
+      width: 100%;
+      max-width: 375px;
+      background: var(--bg);
+      min-height: 100dvh;
+      position: relative;
+    }
+
+    /* ── Step panels ── */
+    .step {
+      display: none;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+    }
+    .step.active { display: flex; }
+
+    /* ── Step header ── */
+    .step-header {
+      flex-shrink: 0;
+      padding: 0 1.25rem;
+      padding-top: max(1rem, env(safe-area-inset-top));
+    }
+
+    .step-header__row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 0.75rem;
+    }
+
+    .btn-back {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.75rem;
+      font-family: var(--font-body);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.25rem 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-back:active { color: var(--text); }
+    .btn-back svg { width: 10px; height: 10px; }
+
+    .step-title-label {
+      font-family: var(--font-head);
+      font-size: 1.1rem;
+      letter-spacing: 0.12em;
+      color: var(--text);
+    }
+
+    .step-counter {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--lime);
+      letter-spacing: 0.1em;
+    }
+
+    /* ── Progress bar ── */
+    .progress-bar {
+      height: 2px;
+      background: var(--border);
+      width: 100%;
+    }
+    .progress-bar__fill {
+      height: 100%;
+      background: var(--lime);
+      transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ── Step body ── */
+    .step-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 2rem 1.25rem 1rem;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .step-heading {
+      font-family: var(--font-head);
+      font-size: clamp(2.4rem, 9vw, 3rem);
+      letter-spacing: 0.04em;
+      line-height: 1;
+      color: var(--text);
+      margin-bottom: 0.5rem;
+    }
+
+    .step-subheading {
+      font-size: 0.82rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      line-height: 1.5;
+      margin-bottom: 1.75rem;
+    }
+
+    /* ── Step footer ── */
+    .step-footer {
+      flex-shrink: 0;
+      padding: 0.875rem 1.25rem;
+      padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+    }
+
+    .btn-primary {
+      display: block;
+      width: 100%;
+      padding: 1rem 1.5rem;
+      background: var(--lime);
+      color: #0d0d0d;
+      font-family: var(--font-head);
+      font-size: 1.4rem;
+      letter-spacing: 0.1em;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      -webkit-tap-highlight-color: transparent;
+      transition: opacity 0.15s;
+    }
+    .btn-primary:disabled {
+      opacity: 0.25;
+      cursor: not-allowed;
+    }
+    .btn-primary:not(:disabled):active { opacity: 0.8; }
+    .btn-primary svg { width: 1.1rem; height: 1.1rem; }
+
+    /* ════════════════════════════════
+       STEP 01 — WHERE IS IT?
+    ════════════════════════════════ */
+    .spot-input-wrap {
+      position: relative;
+    }
+    .spot-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: var(--font-body);
+      padding: 0.875rem 1rem;
+      outline: none;
+      caret-color: var(--lime);
+      letter-spacing: 0.03em;
+      transition: border-color 0.15s;
+    }
+    .spot-input::placeholder { color: var(--muted); }
+    .spot-input:focus { border-color: var(--lime); }
+
+    .spot-suggestions {
+      margin-top: 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+    }
+    .spot-chip {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.85rem;
+      font-family: var(--font-body);
+      padding: 0.75rem 1rem;
+      cursor: pointer;
+      text-align: left;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-color 0.15s, background 0.15s;
+      letter-spacing: 0.02em;
+    }
+    .spot-chip:active, .spot-chip.selected {
+      border-color: var(--lime);
+      background: #1a2200;
+    }
+    .spot-chip__name {
+      display: block;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .spot-chip__location {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    /* ════════════════════════════════
+       STEP 02 — WHAT'S THE TRICK?
+    ════════════════════════════════ */
+    .trick-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid var(--border);
+      color: var(--text);
+      font-size: 1.05rem;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      line-height: 1.7;
+      resize: none;
+      outline: none;
+      padding: 0.75rem 0 0.5rem;
+      caret-color: var(--lime);
+      transition: border-color 0.15s;
+      min-height: 6rem;
+    }
+    .trick-input::placeholder {
+      color: var(--muted);
+      opacity: 0.45;
+    }
+    .trick-input:focus { border-bottom-color: var(--lime); }
+
+    .char-count {
+      text-align: right;
+      font-size: 0.7rem;
+      font-family: var(--font-mono);
+      color: var(--muted);
+      margin-top: 0.5rem;
+      letter-spacing: 0.05em;
+    }
+
+    /* ════════════════════════════════
+       STEP 03 — HOW HARD IS IT?
+    ════════════════════════════════ */
+    .difficulty-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+    }
+
+    .diff-card {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 1.125rem;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-left: 4px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .diff-card:active { background: var(--surface2); }
+
+    .diff-card[data-level="beginner"].selected {
+      border-left-color: #ffffff;
+      background: #1e1e1e;
+    }
+    .diff-card[data-level="intermediate"].selected {
+      border-left-color: var(--blue);
+      background: #111b2e;
+    }
+    .diff-card[data-level="advanced"].selected {
+      border-left-color: var(--orange);
+      background: #221509;
+    }
+    .diff-card[data-level="pro"].selected {
+      border-left-color: var(--red);
+      background: #220909;
+    }
+
+    .diff-icon {
+      font-size: 1.875rem;
+      flex-shrink: 0;
+      width: 2.5rem;
+      text-align: center;
+      line-height: 1;
+    }
+
+    .diff-text { flex: 1; }
+
+    .diff-name {
+      display: block;
+      font-family: var(--font-head);
+      font-size: 1.5rem;
+      letter-spacing: 0.06em;
+      color: var(--text);
+      line-height: 1;
+    }
+    .diff-card[data-level="pro"] .diff-name { color: var(--red); }
+    .diff-card[data-level="pro"].selected .diff-name { color: var(--red); }
+
+    .diff-desc {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+      margin-top: 0.2rem;
+    }
+
+    /* Requirements collapsible */
+    .req-section {
+      margin-top: 1.75rem;
+      border-top: 1px solid var(--border);
+      padding-top: 1rem;
+    }
+    .req-toggle {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0.375rem 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .req-toggle__label {
+      font-size: 0.8rem;
+      font-family: var(--font-body);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--lime);
+    }
+    .req-toggle__hint {
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .req-body { margin-top: 0.875rem; }
+    .req-body[hidden] { display: none; }
+
+    .req-textarea {
+      width: 100%;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.82rem;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      line-height: 1.65;
+      resize: none;
+      outline: none;
+      padding: 0.875rem;
+      caret-color: var(--lime);
+      min-height: 5.5rem;
+      transition: border-color 0.15s;
+    }
+    .req-textarea::placeholder { color: var(--muted); opacity: 0.5; }
+    .req-textarea:focus { border-color: var(--lime); }
+
+    /* ════════════════════════════════
+       STEP 04 — SET THE BOUNTY
+    ════════════════════════════════ */
+    .amount-row {
+      display: flex;
+      align-items: baseline;
+      gap: 0.375rem;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 0.75rem;
+      margin-bottom: 1.5rem;
+      transition: border-color 0.15s;
+    }
+    .amount-row:focus-within { border-bottom-color: var(--lime); }
+
+    .amount-symbol {
+      font-family: var(--font-head);
+      font-size: 3rem;
+      color: var(--muted);
+      line-height: 1;
+    }
+
+    .amount-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: var(--font-head);
+      font-size: 4rem;
+      letter-spacing: 0.02em;
+      outline: none;
+      caret-color: var(--lime);
+      width: 100%;
+      line-height: 1;
+    }
+    .amount-input::placeholder { color: var(--border); }
+
+    .amount-chips {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .amount-chip {
+      padding: 0.5rem 1rem;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 100px;
+      color: var(--muted);
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .amount-chip:active, .amount-chip.selected {
+      border-color: var(--lime);
+      color: var(--lime);
+    }
+
+    /* ════════════════════════════════
+       STEP 05 — REVIEW & POST
+    ════════════════════════════════ */
+    .review-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .review-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      padding: 1rem 1.125rem;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-color 0.15s;
+    }
+    .review-row:active { border-color: var(--muted); }
+
+    .review-row__label {
+      font-size: 0.7rem;
+      font-family: var(--font-body);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .review-row__value {
+      font-size: 1rem;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      color: var(--text);
+      letter-spacing: 0.03em;
+      line-height: 1.4;
+    }
+
+    .review-row__edit {
+      font-size: 0.7rem;
+      color: var(--lime);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-top: 0.25rem;
+    }
+
+    .review-amount {
+      font-family: var(--font-head);
+      font-size: 3rem;
+      letter-spacing: 0.04em;
+      color: var(--lime);
+      line-height: 1;
+    }
+
+    .btn-post {
+      display: block;
+      width: 100%;
+      padding: 1rem 1.5rem;
+      background: var(--lime);
+      color: #0d0d0d;
+      font-family: var(--font-head);
+      font-size: 1.5rem;
+      letter-spacing: 0.12em;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: opacity 0.15s;
+    }
+    .btn-post:active { opacity: 0.8; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ══════════════════════════════
+       STEP 01 — WHERE IS IT?
+  ══════════════════════════════ -->
+  <div class="step active" id="step-1">
+    <div class="step-header">
+      <div class="step-header__row">
+        <button class="btn-back" onclick="window.location.href='/'">
+          <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5">
+            <polyline points="6,1 2,5 6,9"/>
+          </svg>
+          Back
+        </button>
+        <span class="step-title-label">Create Bounty</span>
+        <span class="step-counter">01 / 05</span>
+      </div>
+      <div class="progress-bar"><div class="progress-bar__fill" style="width:20%"></div></div>
+    </div>
+
+    <div class="step-body">
+      <h1 class="step-heading">Where<br>Is It?</h1>
+      <p class="step-subheading">Pick the skate spot for this bounty.</p>
+
+      <div class="spot-input-wrap">
+        <input
+          id="spot-search"
+          class="spot-input"
+          type="text"
+          placeholder="Search spots..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </div>
+
+      <div class="spot-suggestions" id="spot-suggestions">
+        <button class="spot-chip" data-spot="Venice Beach Skatepark" onclick="selectSpot(this)">
+          <span class="spot-chip__name">Venice Beach Skatepark</span>
+          <span class="spot-chip__location">Venice, CA</span>
+        </button>
+        <button class="spot-chip" data-spot="The Berrics" onclick="selectSpot(this)">
+          <span class="spot-chip__name">The Berrics</span>
+          <span class="spot-chip__location">Los Angeles, CA</span>
+        </button>
+        <button class="spot-chip" data-spot="Courthouse Banks" onclick="selectSpot(this)">
+          <span class="spot-chip__name">Courthouse Banks</span>
+          <span class="spot-chip__location">Los Angeles, CA</span>
+        </button>
+        <button class="spot-chip" data-spot="Channel Gap" onclick="selectSpot(this)">
+          <span class="spot-chip__name">Channel Gap</span>
+          <span class="spot-chip__location">San Francisco, CA</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="step-footer">
+      <button class="btn-primary" id="step-1-next" disabled onclick="nextStep()">
+        Next Step
+        <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5">
+          <polyline points="3,1 7,5 3,9"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       STEP 02 — WHAT'S THE TRICK?
+  ══════════════════════════════ -->
+  <div class="step" id="step-2">
+    <div class="step-header">
+      <div class="step-header__row">
+        <button class="btn-back" onclick="prevStep()">
+          <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5">
+            <polyline points="6,1 2,5 6,9"/>
+          </svg>
+          Back
+        </button>
+        <span class="step-title-label">Create Bounty</span>
+        <span class="step-counter">02 / 05</span>
+      </div>
+      <div class="progress-bar"><div class="progress-bar__fill" style="width:40%"></div></div>
+    </div>
+
+    <div class="step-body">
+      <h1 class="step-heading">What's<br>the Trick?</h1>
+      <p class="step-subheading">Name one trick or line. Be precise — skaters depend on it.</p>
+
+      <textarea
+        id="trick-name"
+        class="trick-input"
+        rows="3"
+        maxlength="120"
+        placeholder="E.G. KICKFLIP TO FAKIE OVER THE CHANNEL GAP"
+        spellcheck="false"
+        autocapitalize="characters"
+      ></textarea>
+      <div class="char-count"><span id="trick-chars">0</span> / 120</div>
+    </div>
+
+    <div class="step-footer">
+      <button class="btn-primary" id="step-2-next" disabled onclick="nextStep()">
+        Next Step
+        <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5">
+          <polyline points="3,1 7,5 3,9"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       STEP 03 — HOW HARD IS IT?
+  ══════════════════════════════ -->
+  <div class="step" id="step-3">
+    <div class="step-header">
+      <div class="step-header__row">
+        <button class="btn-back" onclick="prevStep()">
+          <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5">
+            <polyline points="6,1 2,5 6,9"/>
+          </svg>
+          Back
+        </button>
+        <span class="step-title-label">Create Bounty</span>
+        <span class="step-counter">03 / 05</span>
+      </div>
+      <div class="progress-bar"><div class="progress-bar__fill" style="width:60%"></div></div>
+    </div>
+
+    <div class="step-body">
+      <h1 class="step-heading">How Hard<br>Is It?</h1>
+      <p class="step-subheading">Set the difficulty so claimants know what they're getting into.</p>
+
+      <div class="difficulty-stack">
+        <button class="diff-card" data-level="beginner" onclick="selectDifficulty(this)">
+          <span class="diff-icon">🛹</span>
+          <div class="diff-text">
+            <span class="diff-name">Beginner</span>
+            <span class="diff-desc">Anyone can try it</span>
+          </div>
+        </button>
+        <button class="diff-card" data-level="intermediate" onclick="selectDifficulty(this)">
+          <span class="diff-icon">🏅</span>
+          <div class="diff-text">
+            <span class="diff-name">Intermediate</span>
+            <span class="diff-desc">Takes real skill</span>
+          </div>
+        </button>
+        <button class="diff-card" data-level="advanced" onclick="selectDifficulty(this)">
+          <span class="diff-icon">🔥</span>
+          <div class="diff-text">
+            <span class="diff-name">Advanced</span>
+            <span class="diff-desc">For the dedicated</span>
+          </div>
+        </button>
+        <button class="diff-card" data-level="pro" onclick="selectDifficulty(this)">
+          <span class="diff-icon">⚡</span>
+          <div class="diff-text">
+            <span class="diff-name">Pro</span>
+            <span class="diff-desc">Elite level only</span>
+          </div>
+        </button>
+      </div>
+
+      <div class="req-section">
+        <button class="req-toggle" id="req-toggle" onclick="toggleReq()">
+          <span class="req-toggle__label" id="req-toggle-label">+ Add Requirements</span>
+          <span class="req-toggle__hint">Optional</span>
+        </button>
+        <div class="req-body" id="req-body" hidden>
+          <textarea
+            id="requirements"
+            class="req-textarea"
+            rows="4"
+            placeholder="E.G. MUST BE FILMED FROM SIDE PROFILE. NO SLOPPY LANDINGS. CLEAN BOLTS ONLY."
+            spellcheck="false"
+            autocapitalize="characters"
+          ></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-footer">
+      <button class="btn-primary" id="step-3-next" disabled onclick="nextStep()">
+        Next Step
+        <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5">
+          <polyline points="3,1 7,5 3,9"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       STEP 04 — SET THE BOUNTY
+  ══════════════════════════════ -->
+  <div class="step" id="step-4">
+    <div class="step-header">
+      <div class="step-header__row">
+        <button class="btn-back" onclick="prevStep()">
+          <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5">
+            <polyline points="6,1 2,5 6,9"/>
+          </svg>
+          Back
+        </button>
+        <span class="step-title-label">Create Bounty</span>
+        <span class="step-counter">04 / 05</span>
+      </div>
+      <div class="progress-bar"><div class="progress-bar__fill" style="width:80%"></div></div>
+    </div>
+
+    <div class="step-body">
+      <h1 class="step-heading">Set the<br>Bounty</h1>
+      <p class="step-subheading">How much will you pay the skater who lands it?</p>
+
+      <div class="amount-row">
+        <span class="amount-symbol">$</span>
+        <input
+          id="amount-input"
+          class="amount-input"
+          type="number"
+          min="1"
+          max="99999"
+          placeholder="0"
+          inputmode="numeric"
+        />
+      </div>
+
+      <div class="amount-chips">
+        <button class="amount-chip" onclick="setAmount(10, this)">$10</button>
+        <button class="amount-chip" onclick="setAmount(25, this)">$25</button>
+        <button class="amount-chip" onclick="setAmount(50, this)">$50</button>
+        <button class="amount-chip" onclick="setAmount(100, this)">$100</button>
+      </div>
+    </div>
+
+    <div class="step-footer">
+      <button class="btn-primary" id="step-4-next" disabled onclick="nextStep()">
+        Review Bounty
+        <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5">
+          <polyline points="3,1 7,5 3,9"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       STEP 05 — REVIEW & POST
+  ══════════════════════════════ -->
+  <div class="step" id="step-5">
+    <div class="step-header">
+      <div class="step-header__row">
+        <button class="btn-back" onclick="prevStep()">
+          <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5">
+            <polyline points="6,1 2,5 6,9"/>
+          </svg>
+          Back
+        </button>
+        <span class="step-title-label">Create Bounty</span>
+        <span class="step-counter">05 / 05</span>
+      </div>
+      <div class="progress-bar"><div class="progress-bar__fill" style="width:100%"></div></div>
+    </div>
+
+    <div class="step-body">
+      <h1 class="step-heading">Review<br>&amp; Post</h1>
+      <p class="step-subheading">Look good? Hit post and it goes live immediately.</p>
+
+      <div class="review-grid">
+        <div class="review-row" onclick="goToStep(1)">
+          <span class="review-row__label">Spot</span>
+          <span class="review-row__value" id="review-spot">—</span>
+          <span class="review-row__edit">Edit</span>
+        </div>
+        <div class="review-row" onclick="goToStep(2)">
+          <span class="review-row__label">Trick / Line</span>
+          <span class="review-row__value" id="review-trick">—</span>
+          <span class="review-row__edit">Edit</span>
+        </div>
+        <div class="review-row" onclick="goToStep(3)">
+          <span class="review-row__label">Difficulty</span>
+          <span class="review-row__value" id="review-difficulty">—</span>
+          <span class="review-row__edit">Edit</span>
+        </div>
+        <div class="review-row" onclick="goToStep(3)" id="review-req-row" hidden>
+          <span class="review-row__label">Requirements</span>
+          <span class="review-row__value" id="review-requirements">—</span>
+          <span class="review-row__edit">Edit</span>
+        </div>
+        <div class="review-row" onclick="goToStep(4)" style="border-color: var(--lime);">
+          <span class="review-row__label">Bounty</span>
+          <span class="review-amount" id="review-amount">$—</span>
+          <span class="review-row__edit">Edit</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-footer">
+      <button class="btn-post" onclick="postBounty()">Post Bounty</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const state = {
+    currentStep: 1,
+    spot: null,
+    trickName: '',
+    difficulty: null,
+    requirements: '',
+    amount: null,
+  };
+
+  function goToStep(n) {
+    document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+    document.getElementById('step-' + n).classList.add('active');
+    state.currentStep = n;
+    window.scrollTo(0, 0);
+    if (n === 5) populateReview();
+  }
+
+  function nextStep() {
+    goToStep(state.currentStep + 1);
+  }
+
+  function prevStep() {
+    if (state.currentStep > 1) goToStep(state.currentStep - 1);
+  }
+
+  // Step 01 — spot
+  function selectSpot(el) {
+    document.querySelectorAll('.spot-chip').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    state.spot = el.dataset.spot;
+    document.getElementById('spot-search').value = state.spot;
+    document.getElementById('step-1-next').disabled = false;
+  }
+
+  document.getElementById('spot-search').addEventListener('input', function () {
+    state.spot = this.value.trim() || null;
+    document.getElementById('step-1-next').disabled = !state.spot;
+    if (!state.spot) {
+      document.querySelectorAll('.spot-chip').forEach(c => c.classList.remove('selected'));
+    }
+  });
+
+  // Step 02 — trick name
+  document.getElementById('trick-name').addEventListener('input', function () {
+    state.trickName = this.value.trim();
+    document.getElementById('trick-chars').textContent = this.value.length;
+    document.getElementById('step-2-next').disabled = state.trickName.length < 3;
+  });
+
+  // Step 03 — difficulty
+  function selectDifficulty(el) {
+    document.querySelectorAll('.diff-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    state.difficulty = el.dataset.level;
+    document.getElementById('step-3-next').disabled = false;
+  }
+
+  function toggleReq() {
+    const body = document.getElementById('req-body');
+    const label = document.getElementById('req-toggle-label');
+    const isHidden = body.hasAttribute('hidden');
+    if (isHidden) {
+      body.removeAttribute('hidden');
+      label.textContent = '− Requirements';
+    } else {
+      body.setAttribute('hidden', '');
+      label.textContent = '+ Add Requirements';
+      state.requirements = '';
+      document.getElementById('requirements').value = '';
+    }
+  }
+
+  document.getElementById('requirements').addEventListener('input', function () {
+    state.requirements = this.value.trim();
+  });
+
+  // Step 04 — amount
+  document.getElementById('amount-input').addEventListener('input', function () {
+    const val = parseFloat(this.value);
+    state.amount = val > 0 ? val : null;
+    document.getElementById('step-4-next').disabled = !state.amount;
+    document.querySelectorAll('.amount-chip').forEach(c => c.classList.remove('selected'));
+  });
+
+  function setAmount(n, el) {
+    document.getElementById('amount-input').value = n;
+    state.amount = n;
+    document.getElementById('step-4-next').disabled = false;
+    document.querySelectorAll('.amount-chip').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  // Step 05 — review
+  function populateReview() {
+    document.getElementById('review-spot').textContent = state.spot || '—';
+    document.getElementById('review-trick').textContent = state.trickName || '—';
+    document.getElementById('review-difficulty').textContent =
+      state.difficulty ? state.difficulty.charAt(0).toUpperCase() + state.difficulty.slice(1) : '—';
+    document.getElementById('review-amount').textContent =
+      state.amount ? '$' + state.amount : '$—';
+
+    const reqRow = document.getElementById('review-req-row');
+    if (state.requirements) {
+      document.getElementById('review-requirements').textContent = state.requirements;
+      reqRow.removeAttribute('hidden');
+    } else {
+      reqRow.setAttribute('hidden', '');
+    }
+  }
+
+  function postBounty() {
+    alert('Bounty posted! (This is a prototype.)');
+  }
+</script>
+</body>
+</html>
